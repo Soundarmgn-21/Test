@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoboVal — Robot Software Validation Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0d1117;
+    --surface2: #161b22;
+    --surface3: #1c2330;
+    --border: #21262d;
+    --border2: #30363d;
+    --accent: #00d9a3;
+    --accent2: #0099ff;
+    --accent3: #ff6b35;
+    --warn: #f0a500;
+    --danger: #ff4444;
+    --success: #00d9a3;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #484f58;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 14px;
+    overflow-x: hidden;
+  }
+
+  /* GRID OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,217,163,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,217,163,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(8,12,16,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    height: 56px;
+  }
+
+  .nav-logo {
+    font-family: var(--sans);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .nav-tabs {
+    display: flex;
+    gap: 2px;
+  }
+
+  .nav-tab {
+    padding: 6px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    transition: all 0.2s;
+    border: none;
+    background: none;
+    font-family: var(--body);
+  }
+
+  .nav-tab:hover { color: var(--text); background: var(--surface2); }
+  .nav-tab.active { color: var(--accent); background: rgba(0,217,163,0.08); }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: rgba(0,217,163,0.08);
+    border: 1px solid rgba(0,217,163,0.2);
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--accent);
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* PAGES */
+  .page { display: none; padding-top: 56px; min-height: 100vh; position: relative; z-index: 1; }
+  .page.active { display: block; }
+
+  /* DASHBOARD PAGE */
+  .dashboard-header {
+    padding: 40px 32px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .breadcrumb {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+  }
+
+  .page-title {
+    font-family: var(--sans);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .page-sub {
+    color: var(--text2);
+    font-size: 13px;
+  }
+
+  .version-selector {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .ver-label { font-size: 12px; color: var(--text3); font-family: var(--mono); }
+
+  .ver-badge {
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text2);
+    transition: all 0.2s;
+  }
+
+  .ver-badge.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,217,163,0.08);
+  }
+
+  .ver-arrow { color: var(--text3); font-family: var(--mono); }
+
+  /* KPI STRIP */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    padding: 24px 28px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.2s;
+  }
+
+  .kpi-card:hover { background: var(--surface2); }
+
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .kpi-card.green::after { background: var(--success); }
+  .kpi-card.blue::after { background: var(--accent2); }
+  .kpi-card.orange::after { background: var(--accent3); }
+  .kpi-card.red::after { background: var(--danger); }
+
+  .kpi-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-family: var(--sans);
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .kpi-card.green .kpi-value { color: var(--success); }
+  .kpi-card.blue .kpi-value { color: var(--accent2); }
+  .kpi-card.orange .kpi-value { color: var(--accent3); }
+  .kpi-card.red .kpi-value { color: var(--danger); }
+
+  .kpi-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  .kpi-delta.up { background: rgba(0,217,163,0.1); color: var(--success); }
+  .kpi-delta.down { background: rgba(255,68,68,0.1); color: var(--danger); }
+  .kpi-delta.neutral { background: rgba(139,148,158,0.1); color: var(--text2); }
+
+  /* MAIN GRID */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .grid-full { grid-column: 1 / -1; }
+
+  .panel {
+    background: var(--surface);
+    padding: 24px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .panel-title {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .panel-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    background: var(--surface3);
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+
+  /* CHART BARS */
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 120px;
+    margin-bottom: 12px;
+  }
+
+  .bar-group {
+    flex: 1;
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 100%;
+  }
+
+  .bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    position: relative;
+    transition: opacity 0.2s;
+    cursor: pointer;
+    min-width: 8px;
+  }
+
+  .bar:hover { opacity: 0.8; }
+  .bar.prev { background: var(--surface3); border: 1px solid var(--border2); }
+  .bar.curr { background: var(--accent); opacity: 0.85; }
+  .bar.curr:hover { opacity: 1; }
+
+  .bar-labels {
+    display: flex;
+    gap: 8px;
+  }
+
+  .bar-label {
+    flex: 1;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+  }
+
+  .chart-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text2);
+    font-family: var(--mono);
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+  }
+
+  /* DIFF TABLE */
+  .diff-table { width: 100%; border-collapse: collapse; }
+
+  .diff-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .diff-table td {
+    padding: 10px 12px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+  }
+
+  .diff-table tr:last-child td { border-bottom: none; }
+  .diff-table tr:hover td { background: var(--surface2); }
+
+  .field-name { color: var(--text2); }
+  .val-prev { color: var(--text3); text-decoration: line-through; }
+  .val-curr { color: var(--text); }
+
+  .diff-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .diff-badge.improved { background: rgba(0,217,163,0.12); color: var(--success); border: 1px solid rgba(0,217,163,0.2); }
+  .diff-badge.degraded { background: rgba(255,68,68,0.12); color: var(--danger); border: 1px solid rgba(255,68,68,0.2); }
+  .diff-badge.neutral  { background: rgba(139,148,158,0.1); color: var(--text2); border: 1px solid var(--border); }
+  .diff-badge.new      { background: rgba(0,153,255,0.12); color: var(--accent2); border: 1px solid rgba(0,153,255,0.2); }
+
+  /* ERROR LIST */
+  .error-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .error-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    transition: border-color 0.2s;
+  }
+
+  .error-item:hover { border-color: var(--border2); }
+
+  .error-severity {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .sev-critical { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+  .sev-warn { background: var(--warn); }
+  .sev-info { background: var(--accent2); }
+
+  .error-info { flex: 1; }
+  .error-code { font-family: var(--mono); font-size: 11px; color: var(--accent3); }
+  .error-msg { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  .error-counts {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .count-prev { color: var(--text3); }
+  .count-arrow { color: var(--text3); }
+  .count-curr.better { color: var(--success); }
+  .count-curr.worse { color: var(--danger); }
+  .count-curr.same { color: var(--text2); }
+
+  /* PERF GAUGES */
+  .gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+  .gauge-wrap { text-align: center; }
+
+  .gauge-svg { width: 80px; height: 80px; }
+
+  .gauge-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+
+  .gauge-val {
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  /* TERMINAL SECTION */
+  .terminal-wrap {
+    background: #020408;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    overflow: hidden;
+  }
+
+  .terminal-bar {
+    background: var(--surface2);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .t-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .t-red { background: #ff5f57; }
+  .t-yellow { background: #febc2e; }
+  .t-green { background: #28c840; }
+  .t-title { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-left: 8px; }
+
+  .terminal-body {
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.8;
+    height: 280px;
+    overflow-y: auto;
+  }
+
+  .terminal-body::-webkit-scrollbar { width: 4px; }
+  .terminal-body::-webkit-scrollbar-track { background: transparent; }
+  .terminal-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .t-line { display: block; }
+  .t-time { color: var(--text3); }
+  .t-host { color: var(--accent); }
+  .t-cmd { color: var(--text); }
+  .t-ok { color: var(--success); }
+  .t-err { color: var(--danger); }
+  .t-warn-t { color: var(--warn); }
+  .t-info { color: var(--accent2); }
+  .t-dim { color: var(--text3); }
+
+  .cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--accent);
+    animation: blink 1s step-end infinite;
+    vertical-align: text-bottom;
+    margin-left: 2px;
+  }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* VALIDATION REPORTS PAGE */
+  .reports-grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 0;
+    background: var(--border);
+    min-height: calc(100vh - 56px);
+  }
+
+  .report-sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+  }
+
+  .sidebar-section-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 0 20px 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .report-item {
+    padding: 12px 20px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .report-item:hover { background: var(--surface2); }
+  .report-item.active { background: var(--surface2); border-left-color: var(--accent); }
+
+  .report-item-name {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .report-item-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    display: flex;
+    gap: 8px;
+  }
+
+  .report-pass { color: var(--success); }
+  .report-fail { color: var(--danger); }
+
+  .report-content {
+    background: var(--bg);
+    padding: 32px;
+  }
+
+  .report-title-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .report-name {
+    font-family: var(--sans);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    font-family: var(--body);
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: #00f0b5; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+  .validation-steps { display: flex; flex-direction: column; gap: 8px; }
+
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .step-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+
+  .step-icon.pass { background: rgba(0,217,163,0.12); color: var(--success); border: 1px solid rgba(0,217,163,0.2); }
+  .step-icon.fail { background: rgba(255,68,68,0.12); color: var(--danger); border: 1px solid rgba(255,68,68,0.2); }
+  .step-icon.skip { background: rgba(139,148,158,0.1); color: var(--text3); border: 1px solid var(--border); }
+  .step-icon.warn { background: rgba(240,165,0,0.1); color: var(--warn); border: 1px solid rgba(240,165,0,0.2); }
+
+  .step-info { flex: 1; }
+  .step-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .step-detail { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+  .step-time { font-family: var(--mono); font-size: 11px; color: var(--text3); flex-shrink: 0; }
+
+  /* ROBOT PAGE */
+  .robot-layout {
+    display: grid;
+    grid-template-columns: 1fr 480px;
+    gap: 0;
+    background: var(--border);
+    min-height: calc(100vh - 56px);
+  }
+
+  .robot-main { background: var(--bg); padding: 32px; }
+  .robot-side { background: var(--surface); border-left: 1px solid var(--border); }
+
+  .robot-status-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .rs-card {
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .rs-label { font-family: var(--mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .rs-val { font-family: var(--sans); font-size: 20px; font-weight: 700; }
+  .rs-sub { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+  .script-runner {
+    background: var(--surface);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .sr-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sr-title { font-family: var(--sans); font-size: 14px; font-weight: 700; }
+
+  .script-list { padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+
+  .script-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .script-item:hover { border-color: var(--border2); }
+  .script-item.running { border-color: var(--accent); }
+
+  .script-icon {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    width: 20px;
+  }
+
+  .script-name { font-family: var(--mono); font-size: 12px; flex: 1; }
+  .script-name.active { color: var(--accent); }
+
+  .run-indicator {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1s infinite;
+  }
+
+  .side-terminal {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .side-terminal .terminal-bar { flex-shrink: 0; }
+
+  .side-terminal .terminal-body {
+    flex: 1;
+    height: auto;
+  }
+
+  /* ANIMATED PROGRESS BARS */
+  .prog-bar-wrap { margin-bottom: 16px; }
+  .prog-bar-label {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--text2); margin-bottom: 6px;
+  }
+  .prog-bar-track {
+    height: 6px;
+    background: var(--surface3);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .prog-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    position: relative;
+  }
+  .prog-bar-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+
+  /* RESPONSIVE tweaks */
+  @media (max-width: 900px) {
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+    .reports-grid { grid-template-columns: 1fr; }
+    .robot-layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-icon">⬡</div>
+    <div class="logo-text">Robo<span>Val</span></div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('reports')">Validation Reports</button>
+    <button class="nav-tab" onclick="showPage('robot')">Robot Terminal</button>
+  </div>
+  <div class="nav-right">
+    <div class="status-pill">
+      <div class="status-dot"></div>
+      ROBOT-01 ONLINE
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════ DASHBOARD PAGE ═══════════════ -->
+<div id="page-dashboard" class="page active">
+
+  <div class="dashboard-header">
+    <div class="breadcrumb">/ DASHBOARD / VERSION COMPARISON</div>
+    <div class="page-title">Validation Overview</div>
+    <div class="page-sub">Comparing software validation results across deployment versions</div>
+    <div class="version-selector">
+      <span class="ver-label">COMPARING</span>
+      <span class="ver-badge">v2.4.1</span>
+      <span class="ver-arrow">→</span>
+      <span class="ver-badge active">v2.5.0</span>
+      <span class="ver-label" style="margin-left:8px;">DELTA REPORT · 2025-03-08</span>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-strip">
+    <div class="kpi-card green">
+      <div class="kpi-label">PASS RATE</div>
+      <div class="kpi-value">94.2%</div>
+      <span class="kpi-delta up">▲ +3.7%</span>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">ERROR COUNT</div>
+      <div class="kpi-value">18</div>
+      <span class="kpi-delta up">▼ −9</span>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">AVG EXEC TIME</div>
+      <div class="kpi-value">1.34s</div>
+      <span class="kpi-delta up">▼ −0.21s</span>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">FIELD CHANGES</div>
+      <div class="kpi-value">47</div>
+      <span class="kpi-delta neutral">● NEW</span>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- PASS/FAIL BAR CHART -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Pass / Fail by Module</div>
+        <div class="panel-badge">v2.4.1 vs v2.5.0</div>
+      </div>
+      <div class="bar-chart" id="barChart"></div>
+      <div class="bar-labels" id="barLabels"></div>
+      <div class="chart-legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--surface3);border:1px solid var(--border2)"></div>
+          v2.4.1 (prev)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--accent)"></div>
+          v2.5.0 (curr)
+        </div>
+      </div>
+    </div>
+
+    <!-- PERFORMANCE GAUGES -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Performance Metrics</div>
+        <div class="panel-badge">CURRENT v2.5.0</div>
+      </div>
+      <div class="gauges">
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="var(--surface3)" stroke-width="8"/>
+            <circle cx="40" cy="40" r="32" fill="none" stroke="var(--success)" stroke-width="8" stroke-dasharray="201" stroke-dashoffset="12" stroke-linecap="round" transform="rotate(-90 40 40)"/>
+            <text x="40" y="44" text-anchor="middle" fill="white" font-size="12" font-family="Syne" font-weight="800">94%</text>
+          </svg>
+          <div class="gauge-label">PASS RATE</div>
+          <div class="gauge-val">94.2%</div>
+        </div>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="var(--surface3)" stroke-width="8"/>
+            <circle cx="40" cy="40" r="32" fill="none" stroke="var(--accent2)" stroke-width="8" stroke-dasharray="201" stroke-dashoffset="60" stroke-linecap="round" transform="rotate(-90 40 40)"/>
+            <text x="40" y="44" text-anchor="middle" fill="white" font-size="12" font-family="Syne" font-weight="800">70%</text>
+          </svg>
+          <div class="gauge-label">CPU LOAD</div>
+          <div class="gauge-val">70.1%</div>
+        </div>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="var(--surface3)" stroke-width="8"/>
+            <circle cx="40" cy="40" r="32" fill="none" stroke="var(--warn)" stroke-width="8" stroke-dasharray="201" stroke-dashoffset="100" stroke-linecap="round" transform="rotate(-90 40 40)"/>
+            <text x="40" y="44" text-anchor="middle" fill="white" font-size="12" font-family="Syne" font-weight="800">50%</text>
+          </svg>
+          <div class="gauge-label">MEM USAGE</div>
+          <div class="gauge-val">512 MB</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <div class="prog-bar-wrap">
+          <div class="prog-bar-label"><span>Throughput</span><span style="color:var(--success)">▲ +14%</span></div>
+          <div class="prog-bar-track">
+            <div class="prog-bar-fill" style="width:82%; background: linear-gradient(90deg, var(--accent), var(--accent2));"></div>
+          </div>
+        </div>
+        <div class="prog-bar-wrap">
+          <div class="prog-bar-label"><span>Latency (avg)</span><span style="color:var(--success)">▼ −18ms</span></div>
+          <div class="prog-bar-track">
+            <div class="prog-bar-fill" style="width:55%; background: linear-gradient(90deg, var(--accent2), #7c3aed);"></div>
+          </div>
+        </div>
+        <div class="prog-bar-wrap">
+          <div class="prog-bar-label"><span>Coverage</span><span style="color:var(--success)">▲ +5%</span></div>
+          <div class="prog-bar-track">
+            <div class="prog-bar-fill" style="width:91%; background: linear-gradient(90deg, #00d9a3, #00ff88);"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIELD-LEVEL DIFF -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Field-Level Differences</div>
+        <div class="panel-badge">47 CHANGES</div>
+      </div>
+      <table class="diff-table">
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>v2.4.1</th>
+            <th>v2.5.0</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="field-name">motor.speed_limit</td>
+            <td class="val-prev">1200 rpm</td>
+            <td class="val-curr">1450 rpm</td>
+            <td><span class="diff-badge improved">▲ IMPROVED</span></td>
+          </tr>
+          <tr>
+            <td class="field-name">sensor.timeout_ms</td>
+            <td class="val-prev">500</td>
+            <td class="val-curr">350</td>
+            <td><span class="diff-badge improved">▲ IMPROVED</span></td>
+          </tr>
+          <tr>
+            <td class="field-name">nav.collision_radius</td>
+            <td class="val-prev">0.25m</td>
+            <td class="val-curr">0.20m</td>
+            <td><span class="diff-badge degraded">▼ DEGRADED</span></td>
+          </tr>
+          <tr>
+            <td class="field-name">comm.retry_count</td>
+            <td class="val-prev">3</td>
+            <td class="val-curr">5</td>
+            <td><span class="diff-badge improved">▲ IMPROVED</span></td>
+          </tr>
+          <tr>
+            <td class="field-name">arm.torque_max</td>
+            <td class="val-prev">—</td>
+            <td class="val-curr">85 Nm</td>
+            <td><span class="diff-badge new">● NEW</span></td>
+          </tr>
+          <tr>
+            <td class="field-name">diag.heartbeat_hz</td>
+            <td class="val-prev">10 Hz</td>
+            <td class="val-curr">10 Hz</td>
+            <td><span class="diff-badge neutral">= SAME</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ERROR TYPES -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Error Count Comparison</div>
+        <div class="panel-badge">BY TYPE</div>
+      </div>
+      <div class="error-list">
+        <div class="error-item">
+          <div class="error-severity sev-critical"></div>
+          <div class="error-info">
+            <div class="error-code">ERR_COMM_TIMEOUT</div>
+            <div class="error-msg">Communication timeout exceeded threshold</div>
+          </div>
+          <div class="error-counts">
+            <span class="count-prev">12</span>
+            <span class="count-arrow">→</span>
+            <span class="count-curr better">3</span>
+          </div>
+        </div>
+        <div class="error-item">
+          <div class="error-severity sev-warn"></div>
+          <div class="error-info">
+            <div class="error-code">WARN_SENSOR_DRIFT</div>
+            <div class="error-msg">Sensor calibration drift detected</div>
+          </div>
+          <div class="error-counts">
+            <span class="count-prev">8</span>
+            <span class="count-arrow">→</span>
+            <span class="count-curr better">5</span>
+          </div>
+        </div>
+        <div class="error-item">
+          <div class="error-severity sev-critical"></div>
+          <div class="error-info">
+            <div class="error-code">ERR_NAV_COLLISION</div>
+            <div class="error-msg">Navigation collision avoidance triggered</div>
+          </div>
+          <div class="error-counts">
+            <span class="count-prev">4</span>
+            <span class="count-arrow">→</span>
+            <span class="count-curr worse">6</span>
+          </div>
+        </div>
+        <div class="error-item">
+          <div class="error-severity sev-info"></div>
+          <div class="error-info">
+            <div class="error-code">INFO_RETRY_INVOKED</div>
+            <div class="error-msg">Retry mechanism invoked on connection</div>
+          </div>
+          <div class="error-counts">
+            <span class="count-prev">3</span>
+            <span class="count-arrow">→</span>
+            <span class="count-curr better">2</span>
+          </div>
+        </div>
+        <div class="error-item">
+          <div class="error-severity sev-warn"></div>
+          <div class="error-info">
+            <div class="error-code">WARN_MEM_HIGH</div>
+            <div class="error-msg">Memory utilization above 80% threshold</div>
+          </div>
+          <div class="error-counts">
+            <span class="count-prev">0</span>
+            <span class="count-arrow">→</span>
+            <span class="count-curr worse">2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE LOG (FULL WIDTH) -->
+    <div class="panel grid-full">
+      <div class="panel-header">
+        <div class="panel-title">Live Robot Log Feed</div>
+        <div style="display:flex;gap:8px;">
+          <span class="panel-badge">ROBOT-01</span>
+          <span class="status-pill"><span class="status-dot"></span>STREAMING</span>
+        </div>
+      </div>
+      <div class="terminal-wrap">
+        <div class="terminal-bar">
+          <div class="t-dot t-red"></div>
+          <div class="t-dot t-yellow"></div>
+          <div class="t-dot t-green"></div>
+          <div class="t-title">robot-01 — /var/log/roboval/runtime.log</div>
+        </div>
+        <div class="terminal-body" id="dashLog">
+          <span class="t-line"><span class="t-time">[08:14:22]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-ok">✔ System boot complete — v2.5.0</span></span>
+          <span class="t-line"><span class="t-time">[08:14:23]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-info">ℹ Loading validation module: motor_ctrl</span></span>
+          <span class="t-line"><span class="t-time">[08:14:24]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-ok">✔ motor_ctrl initialized at 1450rpm limit</span></span>
+          <span class="t-line"><span class="t-time">[08:14:24]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-info">ℹ Loading validation module: nav_system</span></span>
+          <span class="t-line"><span class="t-time">[08:14:25]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-warn-t">⚠ nav_system: collision_radius reduced to 0.20m — monitoring</span></span>
+          <span class="t-line"><span class="t-time">[08:14:26]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-ok">✔ sensor_array: calibration OK — drift 0.003°</span></span>
+          <span class="t-line"><span class="t-time">[08:14:27]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-ok">✔ comm_link: established — retry_count=5</span></span>
+          <span class="t-line"><span class="t-time">[08:14:28]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-info">ℹ arm_module: torque_max=85Nm (new parameter)</span></span>
+          <span class="t-line"><span class="t-time">[08:14:30]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-ok">✔ All modules validated — ready for operation</span></span>
+          <span class="t-line"><span class="t-time">[08:14:31]</span> <span class="t-host">[ROBOT-01]</span> <span class="t-dim">── Heartbeat tick #1 ──────────────────────</span></span>
+          <span class="t-line"><span class="t-cursor"></span></span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════ REPORTS PAGE ═══════════════ -->
+<div id="page-reports" class="page">
+  <div class="reports-grid">
+    <div class="report-sidebar">
+      <div class="sidebar-section-title">VALIDATION REPORTS</div>
+      <div class="report-item active" onclick="selectReport(this, 'v2.5.0 — Full Suite')">
+        <div class="report-item-name">v2.5.0 — Full Suite</div>
+        <div class="report-item-meta"><span class="report-pass">42 PASS</span><span class="report-fail">3 FAIL</span><span>2025-03-08</span></div>
+      </div>
+      <div class="report-item" onclick="selectReport(this, 'v2.4.1 — Full Suite')">
+        <div class="report-item-name">v2.4.1 — Full Suite</div>
+        <div class="report-item-meta"><span class="report-pass">38 PASS</span><span class="report-fail">7 FAIL</span><span>2025-02-21</span></div>
+      </div>
+      <div class="report-item" onclick="selectReport(this, 'v2.4.0 — Motor Module')">
+        <div class="report-item-name">v2.4.0 — Motor Module</div>
+        <div class="report-item-meta"><span class="report-pass">15 PASS</span><span class="report-fail">2 FAIL</span><span>2025-01-15</span></div>
+      </div>
+      <div class="report-item" onclick="selectReport(this, 'v2.3.5 — Nav System')">
+        <div class="report-item-name">v2.3.5 — Nav System</div>
+        <div class="report-item-meta"><span class="report-pass">11 PASS</span><span class="report-fail">4 FAIL</span><span>2024-12-02</span></div>
+      </div>
+      <div class="report-item" onclick="selectReport(this, 'v2.3.0 — Comm Stack')">
+        <div class="report-item-name">v2.3.0 — Comm Stack</div>
+        <div class="report-item-meta"><span class="report-pass">20 PASS</span><span class="report-fail">1 FAIL</span><span>2024-11-10</span></div>
+      </div>
+    </div>
+
+    <div class="report-content" id="reportContent">
+      <div class="report-title-bar">
+        <div>
+          <div class="breadcrumb">/ REPORTS / v2.5.0</div>
+          <div class="report-name" id="reportName">v2.5.0 — Full Validation Suite</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost">⬇ Export PDF</button>
+          <button class="btn btn-primary">▶ Re-run</button>
+        </div>
+      </div>
+
+      <div class="validation-steps">
+        <div class="step-item">
+          <div class="step-icon pass">✔</div>
+          <div class="step-info">
+            <div class="step-name">System Boot Sequence</div>
+            <div class="step-detail">boot_test.sh · All 12 services started successfully</div>
+          </div>
+          <div class="step-time">0.42s</div>
+        </div>
+        <div class="step-item">
+          <div class="step-icon pass">✔</div>
+          <div class="step-info">
+            <div class="step-name">Motor Controller Validation</div>
+            <div class="step-detail">motor_validate.sh · Speed, torque, and limit checks passed</div>
+          </div>
+          <div class="step-time">1.21s</div>
+        </div>
+        <div class="step-item">
+          <div class="step-icon warn">!</div>
+          <div class="step-info">
+            <div class="step-name">Navigation System Check</div>
+            <div class="step-detail">nav_check.sh · Collision radius reduced — 2 boundary warnings</div>
+          </div>
+          <div class="step-time">2.08s</div>
+        </div>
+        <div class="step-item">
+          <div class="step-icon pass">✔</div>
+          <div class="step-info">
+            <div class="step-name">Sensor Array Calibration</div>
+            <div class="step-detail">sensor_cal.sh · Drift within tolerance (0.003°)</div>
+          </div>
+          <div class="step-time">3.44s</div>
+        </div>
+        <div class="step-item">
+          <div class="step-icon pass">✔</div>
+          <div class="step-info">
+            <div class="step-name">Communication Stack Test</div>
+            <div class="step-detail">comm_test.sh · Latency 18ms, retry logic functional</div>
+          </div>
+          <div class="step-time">1.05s</div>
+        </div>
+        <div class="step-item">
+          <div class="step-icon fail">✗</div>
+          <div class="step-info">
+            <div class="step-name">Arm Module Torque Test</div>
+            <div class="step-detail">arm_torque.sh · Max torque exceeded safety threshold at joint 3</div>
+          </div>
+          <div class="step-time">0.87s</div>
+        </div>
+        <div class="step-item">
+          <div class="step-icon pass">✔</div>
+          <div class="step-info">
+            <div class="step-name">Diagnostic Heartbeat Verification</div>
+            <div class="step-detail">diag_hb.sh · 10Hz signal stable for 60 seconds</div>
+          </div>
+          <div class="step-time">60.0s</div>
+        </div>
+        <div class="step-item">
+          <div class="step-icon fail">✗</div>
+          <div class="step-info">
+            <div class="step-name">Memory Pressure Test</div>
+            <div class="step-detail">mem_stress.sh · Usage exceeded 80% at peak load</div>
+          </div>
+          <div class="step-time">5.33s</div>
+        </div>
+        <div class="step-item">
+          <div class="step-icon pass">✔</div>
+          <div class="step-info">
+            <div class="step-name">Integration End-to-End Run</div>
+            <div class="step-detail">e2e_run.sh · Full workflow completed without critical failure</div>
+          </div>
+          <div class="step-time">12.7s</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ ROBOT PAGE ═══════════════ -->
+<div id="page-robot" class="page">
+  <div class="robot-layout">
+    <div class="robot-main">
+      <div class="breadcrumb">/ ROBOT / TERMINAL & SCRIPTS</div>
+      <div class="page-title" style="font-family:var(--sans);font-size:24px;font-weight:800;margin:8px 0 4px;letter-spacing:-0.5px;">Robot-01 Control</div>
+      <div class="page-sub" style="margin-bottom:24px;">Connect via terminal · Run validation scripts · Monitor live logs</div>
+
+      <div class="robot-status-bar">
+        <div class="rs-card">
+          <div class="rs-label">STATUS</div>
+          <div class="rs-val" style="color:var(--success)">ONLINE</div>
+          <div class="rs-sub">Connected 4h 12m</div>
+        </div>
+        <div class="rs-card">
+          <div class="rs-label">IP ADDRESS</div>
+          <div class="rs-val" style="font-family:var(--mono);font-size:14px;">192.168.1.42</div>
+          <div class="rs-sub">Port 22 / SSH</div>
+        </div>
+        <div class="rs-card">
+          <div class="rs-label">CPU TEMP</div>
+          <div class="rs-val" style="color:var(--warn)">64°C</div>
+          <div class="rs-sub">Threshold: 80°C</div>
+        </div>
+        <div class="rs-card">
+          <div class="rs-label">UPTIME</div>
+          <div class="rs-val">4:12:38</div>
+          <div class="rs-sub">Since 04:02 today</div>
+        </div>
+      </div>
+
+      <!-- SCRIPT RUNNER -->
+      <div class="script-runner">
+        <div class="sr-header">
+          <div class="sr-title">Validation Scripts</div>
+          <button class="btn btn-primary" onclick="runSelectedScript()">▶ Run Selected</button>
+        </div>
+        <div class="script-list">
+          <div class="script-item running" id="script-boot" onclick="selectScript('boot')">
+            <div class="script-icon">.sh</div>
+            <div class="script-name active">boot_test.sh</div>
+            <div class="run-indicator"></div>
+          </div>
+          <div class="script-item" id="script-motor" onclick="selectScript('motor')">
+            <div class="script-icon">.sh</div>
+            <div class="script-name">motor_validate.sh</div>
+          </div>
+          <div class="script-item" id="script-nav" onclick="selectScript('nav')">
+            <div class="script-icon">.sh</div>
+            <div class="script-name">nav_check.sh</div>
+          </div>
+          <div class="script-item" id="script-sensor" onclick="selectScript('sensor')">
+            <div class="script-icon">.sh</div>
+            <div class="script-name">sensor_cal.sh</div>
+          </div>
+          <div class="script-item" id="script-comm" onclick="selectScript('comm')">
+            <div class="script-icon">.sh</div>
+            <div class="script-name">comm_test.sh</div>
+          </div>
+          <div class="script-item" id="script-e2e" onclick="selectScript('e2e')">
+            <div class="script-icon">.sh</div>
+            <div class="script-name">e2e_run.sh</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDE TERMINAL -->
+    <div class="robot-side">
+      <div class="side-terminal" style="height:100%;">
+        <div class="terminal-bar">
+          <div class="t-dot t-red"></div>
+          <div class="t-dot t-yellow"></div>
+          <div class="t-dot t-green"></div>
+          <div class="t-title">ssh roboval@192.168.1.42</div>
+        </div>
+        <div class="terminal-body" id="robotLog" style="height:calc(100vh - 56px - 48px); overflow-y:auto;">
+          <span class="t-line"><span class="t-dim">Welcome to RoboVal Terminal v2.5.0</span></span>
+          <span class="t-line"><span class="t-dim">Connected to ROBOT-01 via SSH</span></span>
+          <span class="t-line"><span class="t-dim">────────────────────────────────</span></span>
+          <span class="t-line"><span class="t-host">roboval@robot-01</span><span class="t-cmd">:~$ </span><span class="t-ok">sudo ./boot_test.sh</span></span>
+          <span class="t-line"><span class="t-dim">[BOOT] Checking systemd services...</span></span>
+          <span class="t-line"><span class="t-ok">[BOOT] ✔ motor_ctrl.service</span></span>
+          <span class="t-line"><span class="t-ok">[BOOT] ✔ nav_system.service</span></span>
+          <span class="t-line"><span class="t-ok">[BOOT] ✔ sensor_daemon.service</span></span>
+          <span class="t-line"><span class="t-ok">[BOOT] ✔ comm_broker.service</span></span>
+          <span class="t-line"><span class="t-ok">[BOOT] ✔ diag_monitor.service</span></span>
+          <span class="t-line"><span class="t-ok">[BOOT] All 12 services running.</span></span>
+          <span class="t-line"><span class="t-ok">[BOOT] RESULT: PASS (0.42s)</span></span>
+          <span class="t-line"><span class="t-line"><br></span></span>
+          <span class="t-line"><span class="t-host">roboval@robot-01</span><span class="t-cmd">:~$ </span><span class="cursor"></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // PAGE NAV
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // BAR CHART
+  const modules = ['Motor', 'Nav', 'Sensor', 'Comm', 'Arm', 'Diag', 'E2E'];
+  const prev    = [78, 65, 90, 85, 0, 100, 72];
+  const curr    = [95, 70, 94, 98, 80, 100, 88];
+  const max = 100;
+
+  const chart = document.getElementById('barChart');
+  const labels = document.getElementById('barLabels');
+
+  modules.forEach((mod, i) => {
+    const grp = document.createElement('div');
+    grp.className = 'bar-group';
+
+    const b1 = document.createElement('div');
+    b1.className = 'bar prev';
+    b1.style.height = (prev[i] / max * 100) + '%';
+    b1.title = `v2.4.1 ${mod}: ${prev[i]}%`;
+
+    const b2 = document.createElement('div');
+    b2.className = 'bar curr';
+    b2.style.height = (curr[i] / max * 100) + '%';
+    b2.title = `v2.5.0 ${mod}: ${curr[i]}%`;
+
+    grp.appendChild(b1);
+    grp.appendChild(b2);
+    chart.appendChild(grp);
+
+    const lbl = document.createElement('div');
+    lbl.className = 'bar-label';
+    lbl.textContent = mod;
+    labels.appendChild(lbl);
+  });
+
+  // REPORT SELECTOR
+  function selectReport(el, name) {
+    document.querySelectorAll('.report-item').forEach(r => r.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('reportName').textContent = name + ' — Validation Suite';
+  }
+
+  // SCRIPT SELECTOR
+  let selectedScript = 'boot';
+  function selectScript(name) {
+    document.querySelectorAll('.script-item').forEach(s => {
+      s.classList.remove('running');
+      s.querySelector('.script-name').classList.remove('active');
+      const ind = s.querySelector('.run-indicator');
+      if (ind) ind.remove();
+    });
+    selectedScript = name;
+    const el = document.getElementById('script-' + name);
+    el.classList.add('running');
+    el.querySelector('.script-name').classList.add('active');
+    const ind = document.createElement('div');
+    ind.className = 'run-indicator';
+    el.appendChild(ind);
+  }
+
+  const scriptLogs = {
+    boot: ['[BOOT] Checking systemd services...', '[BOOT] ✔ motor_ctrl.service', '[BOOT] ✔ nav_system.service', '[BOOT] ✔ All 12 services running.', '[BOOT] RESULT: PASS (0.42s)'],
+    motor: ['[MOTOR] Setting speed to 1450rpm...', '[MOTOR] ✔ Speed limit validated', '[MOTOR] ✔ Torque within range', '[MOTOR] ✔ Emergency stop functional', '[MOTOR] RESULT: PASS (1.21s)'],
+    nav: ['[NAV] Loading map configuration...', '[NAV] ✔ Path planning initialized', '[NAV] ⚠ collision_radius=0.20m — boundary warning x2', '[NAV] ✔ Obstacle detection functional', '[NAV] RESULT: PASS WITH WARNINGS (2.08s)'],
+    sensor: ['[SENSOR] Calibrating all 8 sensors...', '[SENSOR] ✔ Gyroscope drift: 0.003°', '[SENSOR] ✔ LiDAR scan OK', '[SENSOR] ✔ Timeout=350ms functional', '[SENSOR] RESULT: PASS (3.44s)'],
+    comm: ['[COMM] Testing link stability...', '[COMM] ✔ Latency: 18ms avg', '[COMM] ✔ retry_count=5 functional', '[COMM] ✔ Packet loss: 0.0%', '[COMM] RESULT: PASS (1.05s)'],
+    e2e: ['[E2E] Starting end-to-end run...', '[E2E] ✔ Sequence 1/5 complete', '[E2E] ✔ Sequence 2/5 complete', '[E2E] ✔ All sequences complete', '[E2E] RESULT: PASS (12.7s)']
+  };
+
+  function runSelectedScript() {
+    const log = document.getElementById('robotLog');
+    const lines = scriptLogs[selectedScript] || [];
+    const now = new Date();
+    const ts = `[${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}]`;
+
+    // Remove cursor
+    const cursors = log.querySelectorAll('.cursor');
+    cursors.forEach(c => c.parentElement.remove());
+
+    const cmdLine = document.createElement('span');
+    cmdLine.className = 't-line';
+    cmdLine.innerHTML = `<span class="t-host">roboval@robot-01</span><span class="t-cmd">:~$ </span><span class="t-ok">sudo ./${selectedScript}.sh</span>`;
+    log.appendChild(cmdLine);
+
+    lines.forEach((line, i) => {
+      setTimeout(() => {
+        const el = document.createElement('span');
+        el.className = 't-line';
+        const isErr = line.includes('FAIL') || line.includes('ERR');
+        const isWarn = line.includes('⚠') || line.includes('WARNING');
+        const isOk = line.includes('✔') || line.includes('PASS');
+        const cls = isErr ? 't-err' : isWarn ? 't-warn-t' : isOk ? 't-ok' : 't-dim';
+        el.innerHTML = `<span class="${cls}">${line}</span>`;
+        log.appendChild(el);
+        log.scrollTop = log.scrollHeight;
+
+        if (i === lines.length - 1) {
+          setTimeout(() => {
+            const cur = document.createElement('span');
+            cur.className = 't-line';
+            cur.innerHTML = `<span class="t-host">roboval@robot-01</span><span class="t-cmd">:~$ </span><span class="cursor"></span>`;
+            log.appendChild(cur);
+            log.scrollTop = log.scrollHeight;
+          }, 300);
+        }
+      }, i * 350);
+    });
+  }
+
+  // Auto-scroll dash log
+  const dashLog = document.getElementById('dashLog');
+  dashLog.scrollTop = dashLog.scrollHeight;
+</script>
+</body>
+</html>
